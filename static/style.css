@@ -1,0 +1,612 @@
+/* Smart Clinic Load Balancer Styles */
+
+/* CSS Reset */
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: 'Inter', sans-serif;
+    background-color: #f0f7ff;
+    color: #1a365d;
+    line-height: 1.6;
+    min-height: 100vh;
+}
+
+.container {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+}
+
+/* Header */
+.header {
+    background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+    color: white;
+    padding: 24px 32px;
+    box-shadow: 0 4px 12px rgba(37, 99, 235, 0.2);
+}
+
+.header-content {
+    max-width: 1200px;
+    margin: 0 auto;
+    text-align: center;
+}
+
+.logo {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    margin-bottom: 8px;
+}
+
+.logo-icon {
+    width: 48px;
+    height: 48px;
+    background: white;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 32px;
+    font-weight: 700;
+    color: #2563eb;
+}
+
+.logo-text {
+    font-size: 32px;
+    font-weight: 700;
+}
+
+.tagline {
+    font-size: 16px;
+    opacity: 0.9;
+}
+
+/* Main Content */
+.main-content {
+    flex: 1;
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 32px;
+    width: 100%;
+}
+
+.main-content h2 {
+    font-size: 24px;
+    font-weight: 600;
+    margin-bottom: 20px;
+    color: #1a365d;
+}
+
+/* Location Section */
+.location-section {
+    background: white;
+    border-radius: 16px;
+    padding: 24px;
+    margin-bottom: 24px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+}
+
+.location-selector {
+    display: flex;
+    gap: 16px;
+    align-items: center;
+    flex-wrap: wrap;
+}
+
+.location-dropdown {
+    flex: 1;
+    min-width: 200px;
+    padding: 12px 16px;
+    font-size: 16px;
+    border: 2px solid #e2e8f0;
+    border-radius: 8px;
+    background: white;
+    cursor: pointer;
+    transition: border-color 0.3s ease;
+}
+
+.location-dropdown:focus {
+    outline: none;
+    border-color: #2563eb;
+}
+
+.refresh-btn {
+    padding: 12px 24px;
+    font-size: 16px;
+    font-weight: 500;
+    background: #2563eb;
+    color: white;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: background 0.3s ease;
+}
+
+.refresh-btn:hover {
+    background: #1d4ed8;
+}
+
+/* Recommendation Card */
+.recommendation-section {
+    margin-bottom: 24px;
+}
+
+.recommendation-card {
+    background: linear-gradient(135deg, #dbeafe 0%, #bfdbfe 100%);
+    border: 2px solid #2563eb;
+    border-radius: 16px;
+    padding: 24px;
+    box-shadow: 0 4px 12px rgba(37, 99, 235, 0.2);
+}
+
+.rec-badge {
+    display: inline-block;
+    background: #2563eb;
+    color: white;
+    padding: 4px 12px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: uppercase;
+    margin-bottom: 12px;
+}
+
+.recommendation-card h3 {
+    font-size: 24px;
+    font-weight: 700;
+    margin-bottom: 8px;
+}
+
+.recommendation-card p {
+    color: #64748b;
+    margin-bottom: 16px;
+}
+
+.rec-congestion, .rec-best-time {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 8px;
+}
+
+.congestion-label, .best-time-label {
+    font-weight: 500;
+    color: #64748b;
+}
+
+.congestion-badge {
+    padding: 4px 12px;
+    border-radius: 20px;
+    font-weight: 600;
+    font-size: 14px;
+}
+
+.congestion-badge.low {
+    background: #d1fae5;
+    color: #065f46;
+}
+
+.congestion-badge.medium {
+    background: #fef3c7;
+    color: #92400e;
+}
+
+.congestion-badge.high {
+    background: #fee2e2;
+    color: #991b1b;
+}
+
+/* Clinics Grid */
+.clinics-section {
+    margin-bottom: 32px;
+}
+
+.clinics-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 20px;
+}
+
+.clinic-card {
+    background: white;
+    border-radius: 16px;
+    padding: 24px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+    transition: transform 0.3s ease, box-shadow 0.3s ease;
+}
+
+.clinic-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+}
+
+.clinic-card.recommended {
+    border: 2px solid #2563eb;
+}
+
+.clinic-name {
+    font-size: 20px;
+    font-weight: 700;
+    margin-bottom: 8px;
+}
+
+.clinic-address {
+    color: #64748b;
+    margin-bottom: 16px;
+}
+
+.clinic-congestion {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 12px;
+}
+
+.clinic-best-time {
+    font-size: 14px;
+    color: #64748b;
+    padding: 8px 12px;
+    background: #f8fafc;
+    border-radius: 8px;
+}
+
+.loading {
+    grid-column: 1 / -1;
+    text-align: center;
+    padding: 40px;
+    color: #64748b;
+}
+
+/* Booking Section */
+.booking-section {
+    background: white;
+    border-radius: 16px;
+    padding: 24px;
+    margin-bottom: 24px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+}
+
+.booking-form {
+    display: grid;
+    gap: 20px;
+    max-width: 500px;
+}
+
+.form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.form-group label {
+    font-weight: 600;
+    color: #1a365d;
+}
+
+.form-group input,
+.form-group select {
+    padding: 12px 16px;
+    font-size: 16px;
+    border: 2px solid #e2e8f0;
+    border-radius: 8px;
+    transition: border-color 0.3s ease;
+}
+
+.form-group input:focus,
+.form-group select:focus {
+    outline: none;
+    border-color: #2563eb;
+}
+
+.book-btn {
+    padding: 14px 24px;
+    font-size: 18px;
+    font-weight: 600;
+    background: #2563eb;
+    color: white;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: background 0.3s ease;
+}
+
+.book-btn:hover {
+    background: #1d4ed8;
+}
+
+.booking-result {
+    margin-top: 20px;
+    padding: 16px;
+    border-radius: 8px;
+    font-weight: 500;
+}
+
+.booking-result.success {
+    background: #d1fae5;
+    color: #065f46;
+}
+
+.booking-result.error {
+    background: #fee2e2;
+    color: #991b1b;
+}
+
+/* Prediction Section */
+.prediction-section {
+    background: white;
+    border-radius: 16px;
+    padding: 24px;
+    margin-bottom: 24px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+}
+
+.prediction-desc {
+    color: #64748b;
+    margin-bottom: 20px;
+}
+
+.prediction-list {
+    display: grid;
+    gap: 16px;
+}
+
+.prediction-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 16px;
+    background: #f8fafc;
+    border-radius: 8px;
+    border-left: 4px solid #2563eb;
+}
+
+.prediction-clinic {
+    font-weight: 600;
+}
+
+.prediction-time {
+    color: #2563eb;
+    font-weight: 500;
+}
+
+/* Footer */
+.footer {
+    background: #1a365d;
+    color: white;
+    text-align: center;
+    padding: 20px 32px;
+}
+
+.footer p {
+    opacity: 0.9;
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+    .header {
+        padding: 20px;
+    }
+
+    .logo-text {
+        font-size: 24px;
+    }
+
+    .main-content {
+        padding: 20px;
+    }
+
+    .location-selector {
+        flex-direction: column;
+    }
+
+    .location-dropdown {
+        width: 100%;
+    }
+
+    .refresh-btn {
+        width: 100%;
+    }
+
+    .clinics-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* Auth Buttons */
+.auth-buttons {
+    display: flex;
+    gap: 12px;
+    justify-content: center;
+    margin-top: 16px;
+}
+
+.user-menu {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    justify-content: center;
+    margin-top: 16px;
+}
+
+.username {
+    font-weight: 600;
+    background: rgba(255,255,255,0.2);
+    padding: 8px 16px;
+    border-radius: 20px;
+}
+
+.auth-btn {
+    padding: 8px 20px;
+    font-size: 14px;
+    font-weight: 600;
+    background: white;
+    color: #2563eb;
+    border: none;
+    border-radius: 20px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+}
+
+.auth-btn:hover {
+    background: #f0f7ff;
+}
+
+.auth-btn.signup {
+    background: #2563eb;
+    color: white;
+}
+
+.auth-btn.signup:hover {
+    background: #1d4ed8;
+}
+
+/* Map Section */
+.map-section {
+    background: white;
+    border-radius: 16px;
+    padding: 24px;
+    margin-bottom: 24px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+}
+
+.map-container {
+    height: 400px;
+    width: 100%;
+    border-radius: 12px;
+    overflow: hidden;
+}
+
+/* Modal */
+.modal {
+    display: none;
+    position: fixed;
+    z-index: 1000;
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: 100%;
+    background-color: rgba(0, 0, 0, 0.5);
+}
+
+.modal-content {
+    background-color: white;
+    margin: 10% auto;
+    padding: 32px;
+    border-radius: 16px;
+    width: 90%;
+    max-width: 400px;
+    position: relative;
+}
+
+.close {
+    position: absolute;
+    right: 20px;
+    top: 20px;
+    font-size: 28px;
+    font-weight: bold;
+    color: #64748b;
+    cursor: pointer;
+}
+
+.close:hover {
+    color: #1a365d;
+}
+
+.auth-form {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    margin-top: 20px;
+}
+
+.auth-message {
+    margin-top: 16px;
+    padding: 12px;
+    border-radius: 8px;
+    text-align: center;
+}
+
+.auth-message.success {
+    background: #d1fae5;
+    color: #065f46;
+}
+
+.auth-message.error {
+    background: #fee2e2;
+    color: #991b1b;
+}
+
+/* Booking Login Message */
+.booking-login-message {
+    text-align: center;
+    padding: 32px;
+    background: #f8fafc;
+    border-radius: 12px;
+}
+
+.booking-login-message p {
+    margin-bottom: 16px;
+    color: #64748b;
+}
+
+/* My Bookings Section */
+.my-bookings-section {
+    background: white;
+    border-radius: 16px;
+    padding: 24px;
+    margin-bottom: 24px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+}
+
+.bookings-list {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.booking-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 16px;
+    background: #f8fafc;
+    border-radius: 8px;
+    border-left: 4px solid #2563eb;
+}
+
+.booking-info strong {
+    display: block;
+    margin-bottom: 4px;
+}
+
+.booking-info p {
+    color: #64748b;
+    font-size: 14px;
+    margin: 0;
+}
+
+.booking-status {
+    color: #2563eb;
+    font-weight: 600;
+}
+
+/* Rec Details */
+.rec-details {
+    display: flex;
+    gap: 16px;
+    margin-bottom: 12px;
+    font-size: 14px;
+    color: #64748b;
+}
+
+/* Clinic Phone & Hours */
+.clinic-phone, .clinic-hours {
+    font-size: 14px;
+    color: #64748b;
+    margin-bottom: 4px;
+}

@@ -1,0 +1,7 @@
+# Smart Clinic Load Balancer - Python Dependencies
+# Install with: pip install -r requirements.txt
+
+Flask==3.0.0
+
+# Optional: For development debugging
+# flask-debugtoolbar==0.13.1

@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart Clinic Load Balancer</title>
+    <link rel="stylesheet" href="/static/style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://maps.googleapis.com/maps/api/js?key=AIzaSyBicK4VlTu3dYqhx1iSvWqNrriMsBow11M&callback=initMap" async defer></script>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <header class="header">
+            <div class="header-content">
+                <div class="logo">
+                    <span class="logo-icon">+</span>
+                    <span class="logo-text">Smart Clinic</span>
+                </div>
+                <p class="tagline">Find the least crowded clinic near you</p>
+                <div class="auth-buttons" id="authButtons">
+                    <button class="auth-btn" onclick="showAuthModal('login')">Log In</button>
+                    <button class="auth-btn signup" onclick="showAuthModal('register')">Sign Up</button>
+                </div>
+                <div class="user-menu" id="userMenu" style="display: none;">
+                    <span class="username" id="usernameDisplay"></span>
+                    <button class="auth-btn" onclick="logout()">Log Out</button>
+                </div>
+            </div>
+        </header>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Location Selector Section -->
+            <section class="location-section">
+                <h2>Select Your Location</h2>
+                <div class="location-selector">
+                    <select id="locationSelect" class="location-dropdown">
+                        <option value="">-- Any Location --</option>
+                        <option value="Kigali City">Kigali City</option>
+                        <option value="Northern Province">Northern Province</option>
+                        <option value="Southern Province">Southern Province</option>
+                        <option value="Eastern Province">Eastern Province</option>
+                        <option value="Western Province">Western Province</option>
+                    </select>
+                    <button id="refreshBtn" class="refresh-btn">Refresh Data</button>
+                </div>
+            </section>
+
+            <!-- Map Section -->
+            <section class="map-section">
+                <h2>Clinic Locations</h2>
+                <div id="map" class="map-container"></div>
+            </section>
+
+            <!-- Recommendation Card -->
+            <section class="recommendation-section" id="recommendationSection" style="display: none;">
+                <div class="recommendation-card">
+                    <div class="rec-badge">Recommended For You</div>
+                    <h3 id="recClinicName"></h3>
+                    <p id="recAddress"></p>
+                    <div class="rec-details">
+                        <span id="recPhone"></span>
+                        <span id="recHours"></span>
+                    </div>
+                    <div class="rec-congestion">
+                        <span class="congestion-label">Current Congestion:</span>
+                        <span id="recCongestion" class="congestion-badge"></span>
+                    </div>
+                    <div class="rec-best-time">
+                        <span class="best-time-label">Best Time to Visit:</span>
+                        <span id="recBestTime"></span>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Clinics Grid -->
+            <section class="clinics-section">
+                <h2>Available Clinics</h2>
+                <div class="clinics-grid" id="clinicsGrid">
+                    <div class="loading">Loading clinic data...</div>
+                </div>
+            </section>
+
+            <!-- Booking Section -->
+            <section class="booking-section" id="bookingSection">
+                <h2>Book an Appointment</h2>
+                <div id="bookingLoginMessage" class="booking-login-message" style="display: none;">
+                    <p>Please log in to book an appointment.</p>
+                    <button class="auth-btn" onclick="showAuthModal('login')">Log In</button>
+                </div>
+                <form id="bookingForm" class="booking-form" style="display: none;">
+                    <div class="form-group">
+                        <label for="clinicSelect">Select Clinic</label>
+                        <select id="clinicSelect" name="clinicSelect" required>
+                            <option value="">-- Choose a Clinic --</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="visitTime">Preferred Visit Time</label>
+                        <input type="datetime-local" id="visitTime" name="visitTime" required>
+                    </div>
+                    <button type="submit" class="book-btn">Book Appointment</button>
+                </form>
+                <div id="bookingResult" class="booking-result" style="display: none;"></div>
+            </section>
+
+            <!-- My Bookings Section -->
+            <section class="my-bookings-section" id="myBookingsSection" style="display: none;">
+                <h2>My Appointments</h2>
+                <div class="bookings-list" id="bookingsList">
+                    <div class="loading">Loading your bookings...</div>
+                </div>
+            </section>
+
+            <!-- AI Prediction Section -->
+            <section class="prediction-section">
+                <h2>AI-Powered Best Time Prediction</h2>
+                <p class="prediction-desc">Based on historical data analysis, here are the recommended times to visit each clinic:</p>
+                <div class="prediction-list" id="predictionList">
+                </div>
+            </section>
+        </main>
+
+        <!-- Footer -->
+        <footer class="footer">
+            <p>Smart Clinic Load Balancer &copy; 2026 | Helping you find the best care, faster.</p>
+        </footer>
+    </div>
+
+    <!-- Auth Modal -->
+    <div id="authModal" class="modal" style="display: none;">
+        <div class="modal-content">
+            <span class="close" onclick="closeAuthModal()">&times;</span>
+            <h2 id="authModalTitle">Log In</h2>
+            <form id="authForm" class="auth-form">
+                <div class="form-group" id="usernameGroup">
+                    <label for="authUsername">Username</label>
+                    <input type="text" id="authUsername" required>
+                </div>
+                <div class="form-group" id="emailGroup" style="display: none;">
+                    <label for="authEmail">Email</label>
+                    <input type="email" id="authEmail">
+                </div>
+                <div class="form-group">
+                    <label for="authPassword">Password</label>
+                    <input type="password" id="authPassword" required>
+                </div>
+                <button type="submit" class="book-btn" id="authSubmitBtn">Log In</button>
+            </form>
+            <p id="authMessage" class="auth-message"></p>
+        </div>
+    </div>
+
+    <script src="/static/script.js"></script>
+    <script>
+        let map;
+        let markers = [];
+        let clinicDataGlobal = [];
+
+        function initMap() {
+            const rwandaCenter = { lat: -1.9403, lng: 29.8739 };
+            map = new google.maps.Map(document.getElementById("map"), {
+                zoom: 8,
+                center: rwandaCenter,
+            });
+        }
+
+        function updateMapMarkers(clinics) {
+            markers.forEach(m => m.setMap(null));
+            markers = [];
+            clinicDataGlobal = clinics;
+
+            clinics.forEach(clinic => {
+                const marker = new google.maps.Marker({
+                    position: { lat: clinic.lat, lng: clinic.lng },
+                    map: map,
+                    title: clinic.name,
+                });
+
+                const infoWindow = new google.maps.InfoWindow({
+                    content: `
+                        <div style="padding: 10px;">
+                            <h3>${clinic.name}</h3>
+                            <p>${clinic.address}</p>
+                            <p>Congestion: ${clinic.congestion}</p>
+                            <p>Best time: ${clinic.best_time}</p>
+                        </div>
+                    `,
+                });
+
+                marker.addListener("click", () => {
+                    infoWindow.open(map, marker);
+                });
+
+                markers.push(marker);
+            });
+        }
+
+        window.initMap = initMap;
+    </script>
+</body>
+</html>
