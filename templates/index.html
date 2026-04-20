@@ -1,203 +1,1107 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Smart Clinic Load Balancer</title>
-    <link rel="stylesheet" href="/static/style.css">
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <script src="https://maps.googleapis.com/maps/api/js?key=AIzaSyBicK4VlTu3dYqhx1iSvWqNrriMsBow11M&callback=initMap" async defer></script>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>ClinicFlow — Smart Clinic Load Balancer</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Serif+Display&display=swap" rel="stylesheet"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+  :root {
+    --teal-50:#E1F5EE; --teal-100:#9FE1CB; --teal-200:#5DCAA5; --teal-400:#1D9E75;
+    --teal-600:#0F6E56; --teal-800:#085041; --teal-900:#04342C;
+    --blue-50:#E6F1FB; --blue-100:#B5D4F4; --blue-400:#378ADD; --blue-600:#185FA5;
+    --amber-50:#FAEEDA; --amber-400:#EF9F27; --amber-600:#BA7517;
+    --red-50:#FCEBEB; --red-100:#F7C1C1; --red-400:#E24B4A; --red-600:#A32D2D;
+    --gray-50:#F1EFE8; --gray-100:#D3D1C7; --gray-400:#888780; --gray-600:#5F5E5A; --gray-900:#2C2C2A;
+    --bg:#F4F7F9; --surface:#FFFFFF; --border:#E2E8ED; --text:#1A2332; --muted:#6B7A8D;
+    --sidebar-w:200px; --header-h:60px;
+    --radius-sm:8px; --radius-md:12px; --radius-lg:16px;
+    --shadow-sm:0 1px 3px rgba(0,0,0,.08); --shadow-md:0 4px 16px rgba(0,0,0,.10);
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);font-size:14px;line-height:1.5;}
+  /* ── LAYOUT ── */
+  .app{display:flex;min-height:100vh;}
+  .sidebar{width:var(--sidebar-w);background:var(--surface);border-right:1px solid var(--border);display:flex;flex-direction:column;position:fixed;top:0;left:0;height:100vh;z-index:100;transition:transform .25s ease;}
+  .main-content{margin-left:var(--sidebar-w);flex:1;display:flex;flex-direction:column;min-height:100vh;}
+  .topbar{height:var(--header-h);background:var(--surface);border-bottom:1px solid var(--border);display:flex;align-items:center;padding:0 24px;gap:16px;position:sticky;top:0;z-index:50;}
+  .page-body{padding:24px;flex:1;}
+  /* ── SIDEBAR ── */
+  .brand{padding:20px 16px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px;}
+  .brand-icon{width:34px;height:34px;background:var(--teal-400);border-radius:10px;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+  .brand-icon svg{width:18px;height:18px;}
+  .brand-name{font-size:15px;font-weight:600;color:var(--text);}
+  .brand-tagline{font-size:10px;color:var(--muted);}
+  .nav-section{padding:16px 0 8px;}
+  .nav-label{font-size:10px;font-weight:500;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;padding:0 16px 6px;}
+  .nav-item{display:flex;align-items:center;gap:10px;padding:9px 16px;font-size:13px;color:var(--muted);cursor:pointer;transition:all .15s;border-left:2px solid transparent;margin:1px 0;}
+  .nav-item:hover{color:var(--text);background:var(--bg);}
+  .nav-item.active{color:var(--teal-600);background:var(--teal-50);border-left-color:var(--teal-400);font-weight:500;}
+  .nav-item svg{width:15px;height:15px;flex-shrink:0;}
+  .nav-badge{margin-left:auto;background:var(--teal-400);color:#fff;font-size:10px;font-weight:600;padding:1px 6px;border-radius:10px;}
+  .nav-badge.red{background:var(--red-400);}
+  .sidebar-footer{margin-top:auto;padding:16px;border-top:1px solid var(--border);}
+  .user-card{display:flex;align-items:center;gap:10px;cursor:pointer;}
+  .avatar{width:32px;height:32px;border-radius:50%;background:var(--teal-100);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:600;color:var(--teal-800);flex-shrink:0;}
+  .user-name{font-size:12px;font-weight:500;color:var(--text);}
+  .user-role{font-size:10px;color:var(--muted);}
+  /* ── TOPBAR ── */
+  .page-title{font-size:18px;font-weight:600;color:var(--text);}
+  .search-bar{flex:1;max-width:340px;position:relative;}
+  .search-bar input{width:100%;background:var(--bg);border:1px solid var(--border);border-radius:20px;padding:8px 14px 8px 36px;font-size:13px;color:var(--text);outline:none;transition:border-color .15s;}
+  .search-bar input:focus{border-color:var(--teal-200);}
+  .search-bar svg{position:absolute;left:12px;top:50%;transform:translateY(-50%);width:14px;height:14px;color:var(--muted);}
+  .topbar-right{margin-left:auto;display:flex;align-items:center;gap:10px;}
+  .icon-btn{width:36px;height:36px;border:1px solid var(--border);border-radius:50%;background:var(--surface);display:flex;align-items:center;justify-content:center;cursor:pointer;transition:background .15s;position:relative;}
+  .icon-btn:hover{background:var(--bg);}
+  .icon-btn svg{width:15px;height:15px;color:var(--muted);}
+  .notif-dot{position:absolute;top:7px;right:7px;width:7px;height:7px;background:var(--red-400);border-radius:50%;border:1.5px solid var(--surface);}
+  /* ── PAGES ── */
+  .page{display:none;}
+  .page.active{display:block;}
+  /* ── CARDS ── */
+  .card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-md);padding:20px;}
+  .card-sm{padding:16px;}
+  .card-title{font-size:13px;font-weight:600;color:var(--text);margin-bottom:4px;}
+  .card-sub{font-size:11px;color:var(--muted);}
+  /* ── GRID ── */
+  .grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;}
+  .grid-2{display:grid;grid-template-columns:repeat(2,1fr);gap:16px;}
+  .grid-4{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;}
+  /* ── STAT CARDS ── */
+  .stat-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-md);padding:20px;}
+  .stat-card.accent{border-color:var(--teal-200);background:linear-gradient(135deg,var(--teal-50) 0%,var(--surface) 100%);}
+  .stat-label{font-size:11px;color:var(--muted);margin-bottom:8px;font-weight:500;text-transform:uppercase;letter-spacing:.04em;}
+  .stat-value{font-size:28px;font-weight:600;color:var(--text);line-height:1;margin-bottom:6px;}
+  .stat-delta{font-size:11px;display:flex;align-items:center;gap:4px;}
+  .delta-up{color:#0F6E56;} .delta-down{color:var(--red-400);}
+  /* ── CONGESTION BAR ── */
+  .congestion-item{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--border);}
+  .congestion-item:last-child{border-bottom:none;}
+  .congestion-name{font-size:12px;color:var(--text);min-width:130px;}
+  .congestion-track{flex:1;height:8px;background:var(--bg);border-radius:4px;overflow:hidden;}
+  .congestion-fill{height:100%;border-radius:4px;transition:width .8s ease;}
+  .congestion-pct{font-size:11px;color:var(--muted);min-width:32px;text-align:right;}
+  .badge{display:inline-flex;align-items:center;font-size:10px;font-weight:600;padding:2px 8px;border-radius:10px;}
+  .badge-low{background:var(--teal-50);color:var(--teal-600);}
+  .badge-med{background:var(--amber-50);color:var(--amber-600);}
+  .badge-high{background:var(--red-50);color:var(--red-600);}
+  .badge-blue{background:var(--blue-50);color:var(--blue-600);}
+  /* ── APPT STRIP ── */
+  .appt-strip{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-md);padding:14px 20px;display:flex;align-items:center;gap:14px;margin-bottom:20px;}
+  .appt-icon{width:38px;height:38px;background:var(--teal-50);border-radius:10px;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+  .appt-icon svg{width:18px;height:18px;color:var(--teal-600);}
+  .appt-num{font-size:22px;font-weight:600;color:var(--text);}
+  .appt-lbl{font-size:11px;color:var(--muted);}
+  /* ── BUTTONS ── */
+  .btn{display:inline-flex;align-items:center;gap:6px;padding:9px 18px;border-radius:var(--radius-sm);font-size:13px;font-weight:500;cursor:pointer;border:none;transition:all .15s;}
+  .btn-primary{background:var(--teal-400);color:#fff;} .btn-primary:hover{background:var(--teal-600);}
+  .btn-outline{background:transparent;color:var(--text);border:1px solid var(--border);} .btn-outline:hover{background:var(--bg);}
+  .btn-sm{padding:6px 14px;font-size:12px;}
+  .btn-danger{background:var(--red-50);color:var(--red-600);border:1px solid var(--red-100);}
+  /* ── TABLE ── */
+  table{width:100%;border-collapse:collapse;}
+  th{font-size:11px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;padding:10px 14px;border-bottom:1px solid var(--border);text-align:left;}
+  td{font-size:13px;padding:12px 14px;border-bottom:1px solid var(--border);color:var(--text);}
+  tr:last-child td{border-bottom:none;}
+  tr:hover td{background:var(--bg);}
+  /* ── CHART WRAPPER ── */
+  .chart-wrap{position:relative;width:100%;}
+  /* ── FORMS ── */
+  .form-group{margin-bottom:16px;}
+  .form-label{font-size:12px;font-weight:500;color:var(--text);margin-bottom:6px;display:block;}
+  .form-input{width:100%;background:var(--bg);border:1px solid var(--border);border-radius:var(--radius-sm);padding:10px 14px;font-size:13px;color:var(--text);outline:none;transition:border-color .15s;font-family:'DM Sans',sans-serif;}
+  .form-input:focus{border-color:var(--teal-400);background:var(--surface);}
+  select.form-input{cursor:pointer;}
+  /* ── MODAL ── */
+  .modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:200;align-items:center;justify-content:center;}
+  .modal-overlay.open{display:flex;}
+  .modal{background:var(--surface);border-radius:var(--radius-lg);padding:28px;width:100%;max-width:460px;box-shadow:var(--shadow-md);animation:slideUp .2s ease;}
+  @keyframes slideUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+  .modal-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;}
+  .modal-title{font-size:16px;font-weight:600;}
+  .close-btn{cursor:pointer;color:var(--muted);background:none;border:none;font-size:20px;line-height:1;}
+  /* ── CLINIC CARD ── */
+  .clinic-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-md);padding:18px;cursor:pointer;transition:all .2s;position:relative;overflow:hidden;}
+  .clinic-card:hover{border-color:var(--teal-200);box-shadow:var(--shadow-sm);}
+  .clinic-card.recommended::before{content:'AI Pick';position:absolute;top:12px;right:12px;background:var(--teal-400);color:#fff;font-size:9px;font-weight:600;padding:2px 8px;border-radius:10px;}
+  .clinic-header{display:flex;align-items:flex-start;gap:10px;margin-bottom:12px;}
+  .clinic-avatar{width:40px;height:40px;border-radius:10px;background:var(--teal-50);display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+  .clinic-avatar svg{width:20px;height:20px;color:var(--teal-600);}
+  .clinic-name{font-size:14px;font-weight:600;color:var(--text);}
+  .clinic-addr{font-size:11px;color:var(--muted);}
+  .clinic-meta{display:flex;gap:12px;margin-top:10px;}
+  .clinic-meta-item{font-size:11px;color:var(--muted);display:flex;align-items:center;gap:4px;}
+  .wait-bar{height:6px;border-radius:3px;background:var(--bg);margin:10px 0 6px;overflow:hidden;}
+  .wait-fill{height:100%;border-radius:3px;}
+  /* ── PREDICTION CARD ── */
+  .hour-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:12px;}
+  .hour-cell{display:flex;flex-direction:column;align-items:center;gap:3px;}
+  .hour-bar-wrap{width:100%;height:60px;background:var(--bg);border-radius:4px;display:flex;align-items:flex-end;overflow:hidden;}
+  .hour-bar{width:100%;border-radius:4px 4px 0 0;transition:height .5s ease;}
+  .hour-label{font-size:9px;color:var(--muted);}
+  /* ── NOTIFICATION ── */
+  .toast{position:fixed;bottom:24px;right:24px;background:var(--text);color:#fff;padding:12px 18px;border-radius:var(--radius-sm);font-size:13px;box-shadow:var(--shadow-md);z-index:999;animation:slideUp .2s ease;display:none;}
+  .toast.show{display:block;}
+  /* ── TABS ── */
+  .tab-bar{display:flex;gap:4px;background:var(--bg);border-radius:var(--radius-sm);padding:3px;margin-bottom:16px;width:fit-content;}
+  .tab-btn{padding:6px 14px;font-size:12px;font-weight:500;border-radius:6px;cursor:pointer;border:none;background:transparent;color:var(--muted);transition:all .15s;}
+  .tab-btn.active{background:var(--surface);color:var(--text);box-shadow:var(--shadow-sm);}
+  /* ── PROGRESS RING ── */
+  .ring-wrap{position:relative;display:inline-flex;align-items:center;justify-content:center;}
+  .ring-label{position:absolute;font-size:13px;font-weight:600;color:var(--text);}
+  /* ── RESPONSIVE ── */
+  @media(max-width:768px){
+    .sidebar{transform:translateX(-100%);}
+    .sidebar.open{transform:translateX(0);}
+    .main-content{margin-left:0;}
+    .grid-3,.grid-4{grid-template-columns:1fr 1fr;}
+    .grid-2{grid-template-columns:1fr;}
+  }
+  /* ── SCROLLBAR ── */
+  ::-webkit-scrollbar{width:5px;height:5px;}
+  ::-webkit-scrollbar-track{background:transparent;}
+  ::-webkit-scrollbar-thumb{background:var(--gray-100);border-radius:3px;}
+  /* ── UTILITY ── */
+  .flex{display:flex;} .items-center{align-items:center;} .justify-between{justify-content:space-between;}
+  .gap-8{gap:8px;} .gap-12{gap:12px;} .gap-16{gap:16px;}
+  .mb-4{margin-bottom:4px;} .mb-8{margin-bottom:8px;} .mb-16{margin-bottom:16px;} .mb-20{margin-bottom:20px;}
+  .mt-4{margin-top:4px;} .mt-8{margin-top:8px;} .mt-16{margin-top:16px;}
+  .text-muted{color:var(--muted);} .text-sm{font-size:12px;} .text-xs{font-size:11px;}
+  .font-600{font-weight:600;} .font-500{font-weight:500;}
+  .full-width{width:100%;}
+  .section-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;}
+  .section-title{font-size:15px;font-weight:600;color:var(--text);}
+</style>
 </head>
 <body>
-    <div class="container">
-        <!-- Header -->
-        <header class="header">
-            <div class="header-content">
-                <div class="logo">
-                    <span class="logo-icon">+</span>
-                    <span class="logo-text">Smart Clinic</span>
-                </div>
-                <p class="tagline">Find the least crowded clinic near you</p>
-                <div class="auth-buttons" id="authButtons">
-                    <button class="auth-btn" onclick="showAuthModal('login')">Log In</button>
-                    <button class="auth-btn signup" onclick="showAuthModal('register')">Sign Up</button>
-                </div>
-                <div class="user-menu" id="userMenu" style="display: none;">
-                    <span class="username" id="usernameDisplay"></span>
-                    <button class="auth-btn" onclick="logout()">Log Out</button>
-                </div>
-            </div>
-        </header>
 
-        <!-- Main Content -->
-        <main class="main-content">
-            <!-- Location Selector Section -->
-            <section class="location-section">
-                <h2>Select Your Location</h2>
-                <div class="location-selector">
-                    <select id="locationSelect" class="location-dropdown">
-                        <option value="">-- Any Location --</option>
-                        <option value="Kigali City">Kigali City</option>
-                        <option value="Northern Province">Northern Province</option>
-                        <option value="Southern Province">Southern Province</option>
-                        <option value="Eastern Province">Eastern Province</option>
-                        <option value="Western Province">Western Province</option>
-                    </select>
-                    <button id="refreshBtn" class="refresh-btn">Refresh Data</button>
-                </div>
-            </section>
-
-            <!-- Map Section -->
-            <section class="map-section">
-                <h2>Clinic Locations</h2>
-                <div id="map" class="map-container"></div>
-            </section>
-
-            <!-- Recommendation Card -->
-            <section class="recommendation-section" id="recommendationSection" style="display: none;">
-                <div class="recommendation-card">
-                    <div class="rec-badge">Recommended For You</div>
-                    <h3 id="recClinicName"></h3>
-                    <p id="recAddress"></p>
-                    <div class="rec-details">
-                        <span id="recPhone"></span>
-                        <span id="recHours"></span>
-                    </div>
-                    <div class="rec-congestion">
-                        <span class="congestion-label">Current Congestion:</span>
-                        <span id="recCongestion" class="congestion-badge"></span>
-                    </div>
-                    <div class="rec-best-time">
-                        <span class="best-time-label">Best Time to Visit:</span>
-                        <span id="recBestTime"></span>
-                    </div>
-                </div>
-            </section>
-
-            <!-- Clinics Grid -->
-            <section class="clinics-section">
-                <h2>Available Clinics</h2>
-                <div class="clinics-grid" id="clinicsGrid">
-                    <div class="loading">Loading clinic data...</div>
-                </div>
-            </section>
-
-            <!-- Booking Section -->
-            <section class="booking-section" id="bookingSection">
-                <h2>Book an Appointment</h2>
-                <div id="bookingLoginMessage" class="booking-login-message" style="display: none;">
-                    <p>Please log in to book an appointment.</p>
-                    <button class="auth-btn" onclick="showAuthModal('login')">Log In</button>
-                </div>
-                <form id="bookingForm" class="booking-form" style="display: none;">
-                    <div class="form-group">
-                        <label for="clinicSelect">Select Clinic</label>
-                        <select id="clinicSelect" name="clinicSelect" required>
-                            <option value="">-- Choose a Clinic --</option>
-                        </select>
-                    </div>
-                    <div class="form-group">
-                        <label for="visitTime">Preferred Visit Time</label>
-                        <input type="datetime-local" id="visitTime" name="visitTime" required>
-                    </div>
-                    <button type="submit" class="book-btn">Book Appointment</button>
-                </form>
-                <div id="bookingResult" class="booking-result" style="display: none;"></div>
-            </section>
-
-            <!-- My Bookings Section -->
-            <section class="my-bookings-section" id="myBookingsSection" style="display: none;">
-                <h2>My Appointments</h2>
-                <div class="bookings-list" id="bookingsList">
-                    <div class="loading">Loading your bookings...</div>
-                </div>
-            </section>
-
-            <!-- AI Prediction Section -->
-            <section class="prediction-section">
-                <h2>AI-Powered Best Time Prediction</h2>
-                <p class="prediction-desc">Based on historical data analysis, here are the recommended times to visit each clinic:</p>
-                <div class="prediction-list" id="predictionList">
-                </div>
-            </section>
-        </main>
-
-        <!-- Footer -->
-        <footer class="footer">
-            <p>Smart Clinic Load Balancer &copy; 2026 | Helping you find the best care, faster.</p>
-        </footer>
+<div class="app">
+  <!-- SIDEBAR -->
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <div class="brand-icon">
+        <svg viewBox="0 0 18 18" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M9 2v14M2 9h14" stroke="white" stroke-width="2.5" stroke-linecap="round"/>
+        </svg>
+      </div>
+      <div>
+        <div class="brand-name">ClinicFlow</div>
+        <div class="brand-tagline">Load Balancer</div>
+      </div>
     </div>
 
-    <!-- Auth Modal -->
-    <div id="authModal" class="modal" style="display: none;">
-        <div class="modal-content">
-            <span class="close" onclick="closeAuthModal()">&times;</span>
-            <h2 id="authModalTitle">Log In</h2>
-            <form id="authForm" class="auth-form">
-                <div class="form-group" id="usernameGroup">
-                    <label for="authUsername">Username</label>
-                    <input type="text" id="authUsername" required>
-                </div>
-                <div class="form-group" id="emailGroup" style="display: none;">
-                    <label for="authEmail">Email</label>
-                    <input type="email" id="authEmail">
-                </div>
-                <div class="form-group">
-                    <label for="authPassword">Password</label>
-                    <input type="password" id="authPassword" required>
-                </div>
-                <button type="submit" class="book-btn" id="authSubmitBtn">Log In</button>
-            </form>
-            <p id="authMessage" class="auth-message"></p>
+    <div class="nav-section">
+      <div class="nav-label">Main Menu</div>
+      <div class="nav-item active" onclick="navigate('dashboard')">
+        <svg viewBox="0 0 16 16" fill="currentColor"><rect x="1" y="1" width="6" height="6" rx="1.5"/><rect x="9" y="1" width="6" height="6" rx="1.5"/><rect x="1" y="9" width="6" height="6" rx="1.5"/><rect x="9" y="9" width="6" height="6" rx="1.5"/></svg>
+        Dashboard
+      </div>
+      <div class="nav-item" onclick="navigate('clinics')">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="6" width="12" height="9" rx="1.5"/><path d="M5 6V4a3 3 0 0 1 6 0v2"/><path d="M8 10v2"/></svg>
+        Clinics
+        <span class="nav-badge">14</span>
+      </div>
+      <div class="nav-item" onclick="navigate('patients')">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="8" cy="5" r="3"/><path d="M2 14c0-3.3 2.7-6 6-6s6 2.7 6 6"/></svg>
+        Patients
+      </div>
+      <div class="nav-item" onclick="navigate('schedule')">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="3" width="12" height="11" rx="1.5"/><path d="M5 1v4M11 1v4M2 7h12"/></svg>
+        Schedule
+        <span class="nav-badge red" id="appt-badge">3</span>
+      </div>
+      <div class="nav-item" onclick="navigate('waittimes')">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="8" cy="8" r="6"/><path d="M8 4v4.5l3 1.5"/></svg>
+        Wait Times
+      </div>
+      <div class="nav-item" onclick="navigate('predictions')">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 13 6 8l3 3 5-8"/><circle cx="6" cy="8" r="1.5" fill="currentColor"/><circle cx="9" cy="11" r="1.5" fill="currentColor"/></svg>
+        AI Predictions
+      </div>
+      <div class="nav-item" onclick="navigate('redirections')">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 8h10M9 4l4 4-4 4"/></svg>
+        Redirections
+      </div>
+    </div>
+
+    <div class="sidebar-footer">
+      <div class="user-card">
+        <div class="avatar">AD</div>
+        <div>
+          <div class="user-name">Admin User</div>
+          <div class="user-role">City Health Ops</div>
         </div>
+      </div>
     </div>
+  </aside>
 
-    <script src="/static/script.js"></script>
-    <script>
-        let map;
-        let markers = [];
-        let clinicDataGlobal = [];
+  <!-- MAIN -->
+  <div class="main-content">
+    <!-- TOPBAR -->
+    <header class="topbar">
+      <button class="icon-btn" onclick="document.getElementById('sidebar').classList.toggle('open')" style="display:none;" id="menu-btn">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 4h12M2 8h12M2 12h12"/></svg>
+      </button>
+      <span class="page-title" id="page-title">Dashboard</span>
+      <div class="search-bar">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><circle cx="6.5" cy="6.5" r="4"/><path d="M11 11l3 3"/></svg>
+        <input type="text" placeholder="Search clinics, patients, areas…" id="search-input" oninput="handleSearch(this.value)"/>
+      </div>
+      <div class="topbar-right">
+        <div class="icon-btn" onclick="navigate('schedule')">
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="3" width="12" height="11" rx="1.5"/><path d="M5 1v4M11 1v4M2 7h12"/></svg>
+          <div class="notif-dot"></div>
+        </div>
+        <div class="icon-btn">
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M8 2a5 5 0 0 1 5 5v2l1.5 2.5H1.5L3 9V7a5 5 0 0 1 5-5z"/><path d="M6.5 13.5a1.5 1.5 0 0 0 3 0"/></svg>
+        </div>
+        <div class="avatar" style="cursor:pointer;">AD</div>
+      </div>
+    </header>
 
-        function initMap() {
-            const rwandaCenter = { lat: -1.9403, lng: 29.8739 };
-            map = new google.maps.Map(document.getElementById("map"), {
-                zoom: 8,
-                center: rwandaCenter,
-            });
-        }
+    <!-- PAGE: DASHBOARD -->
+    <div class="page-body">
+      <div class="page active" id="page-dashboard">
+        <!-- Appt Strip -->
+        <div class="appt-strip">
+          <div class="appt-icon">
+            <svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="3" width="14" height="12" rx="1.5"/><path d="M5 1v4M13 1v4M2 8h14"/></svg>
+          </div>
+          <div>
+            <div class="appt-lbl">Today's Appointments</div>
+            <div class="appt-num" id="dash-appt-count">24</div>
+          </div>
+          <div style="margin-left:auto;display:flex;align-items:center;gap:10px;">
+            <span class="badge badge-low">8 Confirmed</span>
+            <span class="badge badge-med">12 Pending</span>
+            <span class="badge badge-high">4 Urgent</span>
+            <button class="btn btn-primary btn-sm" onclick="navigate('schedule')">View All →</button>
+          </div>
+        </div>
 
-        function updateMapMarkers(clinics) {
-            markers.forEach(m => m.setMap(null));
-            markers = [];
-            clinicDataGlobal = clinics;
+        <!-- Stat Cards -->
+        <div class="grid-4 mb-20">
+          <div class="stat-card accent">
+            <div class="stat-label">Total Patients Today</div>
+            <div class="stat-value" id="stat-patients">3,842</div>
+            <div class="stat-delta delta-up">↑ 6.2% from yesterday</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Active Clinics</div>
+            <div class="stat-value">14</div>
+            <div class="stat-delta delta-up">↑ 2 new online</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Avg Wait Time</div>
+            <div class="stat-value">18<span style="font-size:16px;font-weight:400;color:var(--muted)">min</span></div>
+            <div class="stat-delta delta-up">↓ 3.5% improvement</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Redirections Today</div>
+            <div class="stat-value">43</div>
+            <div class="stat-delta delta-up">↑ 74% accepted</div>
+          </div>
+        </div>
 
-            clinics.forEach(clinic => {
-                const marker = new google.maps.Marker({
-                    position: { lat: clinic.lat, lng: clinic.lng },
-                    map: map,
-                    title: clinic.name,
-                });
+        <!-- Mid Row -->
+        <div style="display:grid;grid-template-columns:1fr 1fr 280px;gap:16px;margin-bottom:20px;">
+          <!-- Activity Chart -->
+          <div class="card" style="grid-column:span 2;">
+            <div class="section-header">
+              <div>
+                <div class="card-title">Hourly Patient Activity</div>
+                <div class="card-sub">Walk-in vs booked appointments</div>
+              </div>
+              <div class="tab-bar">
+                <button class="tab-btn active" onclick="switchActivityTab(this,'walkin')">Today</button>
+                <button class="tab-btn" onclick="switchActivityTab(this,'week')">This Week</button>
+              </div>
+            </div>
+            <div class="chart-wrap" style="height:180px;">
+              <canvas id="activityChart" aria-label="Hourly patient activity chart"></canvas>
+            </div>
+          </div>
+          <!-- Today's Cases -->
+          <div class="card">
+            <div class="card-title mb-4">Today's Cases</div>
+            <div class="card-sub mb-16">By category</div>
+            <div style="display:flex;justify-content:center;margin-bottom:12px;">
+              <canvas id="casesDonut" width="140" height="140" aria-label="Case distribution donut chart"></canvas>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:5px;">
+              <div class="flex items-center gap-8 text-xs"><span style="width:9px;height:9px;border-radius:50%;background:#1D9E75;flex-shrink:0;"></span>General — 38</div>
+              <div class="flex items-center gap-8 text-xs"><span style="width:9px;height:9px;border-radius:50%;background:#378ADD;flex-shrink:0;"></span>Urgent — 24</div>
+              <div class="flex items-center gap-8 text-xs"><span style="width:9px;height:9px;border-radius:50%;background:#EF9F27;flex-shrink:0;"></span>Chronic — 18</div>
+              <div class="flex items-center gap-8 text-xs"><span style="width:9px;height:9px;border-radius:50%;background:#E24B4A;flex-shrink:0;"></span>Pediatric — 12</div>
+            </div>
+          </div>
+        </div>
 
-                const infoWindow = new google.maps.InfoWindow({
-                    content: `
-                        <div style="padding: 10px;">
-                            <h3>${clinic.name}</h3>
-                            <p>${clinic.address}</p>
-                            <p>Congestion: ${clinic.congestion}</p>
-                            <p>Best time: ${clinic.best_time}</p>
-                        </div>
-                    `,
-                });
+        <!-- Bottom Row -->
+        <div class="grid-3">
+          <!-- Congestion -->
+          <div class="card" style="grid-column:span 2;">
+            <div class="section-header">
+              <div>
+                <div class="card-title">Live Clinic Congestion</div>
+                <div class="card-sub">Real-time occupancy levels</div>
+              </div>
+              <button class="btn btn-outline btn-sm" onclick="navigate('clinics')">View Map →</button>
+            </div>
+            <div id="congestion-list"></div>
+          </div>
+          <!-- Gender / Visit -->
+          <div class="card">
+            <div class="card-title mb-4">Visit Type</div>
+            <div class="card-sub mb-16">Walk-in vs Booked</div>
+            <div style="display:flex;justify-content:center;margin-bottom:10px;">
+              <canvas id="visitDonut" width="120" height="120" aria-label="Visit type donut"></canvas>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:5px;">
+              <div class="flex items-center gap-8 text-xs"><span style="width:9px;height:9px;border-radius:50%;background:#378ADD;flex-shrink:0;"></span>Walk-in — 54</div>
+              <div class="flex items-center gap-8 text-xs"><span style="width:9px;height:9px;border-radius:50%;background:#9FE1CB;flex-shrink:0;"></span>Booked — 38</div>
+            </div>
+          </div>
+        </div>
+      </div>
 
-                marker.addListener("click", () => {
-                    infoWindow.open(map, marker);
-                });
+      <!-- PAGE: CLINICS -->
+      <div class="page" id="page-clinics">
+        <div class="section-header mb-20">
+          <div>
+            <div class="section-title">Clinics</div>
+            <div class="text-muted text-sm">14 active facilities in your network</div>
+          </div>
+          <div class="flex gap-8">
+            <select class="form-input" style="width:140px;" onchange="filterClinics(this.value)">
+              <option value="all">All levels</option>
+              <option value="low">Low load</option>
+              <option value="med">Medium load</option>
+              <option value="high">High load</option>
+            </select>
+            <button class="btn btn-primary btn-sm" onclick="openBookingModal()">+ Book Appointment</button>
+          </div>
+        </div>
+        <div class="grid-3" id="clinics-grid"></div>
+      </div>
 
-                markers.push(marker);
-            });
-        }
+      <!-- PAGE: PATIENTS -->
+      <div class="page" id="page-patients">
+        <div class="section-header mb-20">
+          <div>
+            <div class="section-title">Patients</div>
+            <div class="text-muted text-sm">Today's registered visits</div>
+          </div>
+          <button class="btn btn-primary btn-sm" onclick="openPatientModal()">+ Register Patient</button>
+        </div>
+        <div class="card">
+          <table id="patients-table">
+            <thead>
+              <tr><th>Patient</th><th>Age</th><th>Assigned Clinic</th><th>Visit Type</th><th>Wait Time</th><th>Status</th><th>Action</th></tr>
+            </thead>
+            <tbody id="patients-tbody"></tbody>
+          </table>
+        </div>
+      </div>
 
-        window.initMap = initMap;
-    </script>
+      <!-- PAGE: SCHEDULE -->
+      <div class="page" id="page-schedule">
+        <div class="section-header mb-20">
+          <div>
+            <div class="section-title">Schedule</div>
+            <div class="text-muted text-sm">Manage appointments across all clinics</div>
+          </div>
+          <button class="btn btn-primary btn-sm" onclick="openBookingModal()">+ New Appointment</button>
+        </div>
+        <div class="grid-2" style="margin-bottom:20px;">
+          <div class="stat-card"><div class="stat-label">Today</div><div class="stat-value" id="sched-today">24</div><div class="stat-delta delta-up">appointments</div></div>
+          <div class="stat-card"><div class="stat-label">Pending Confirmation</div><div class="stat-value">12</div><div class="stat-delta delta-up">awaiting response</div></div>
+        </div>
+        <div class="card">
+          <table>
+            <thead><tr><th>Time</th><th>Patient</th><th>Clinic</th><th>Doctor</th><th>Type</th><th>Status</th><th>Action</th></tr></thead>
+            <tbody id="schedule-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- PAGE: WAIT TIMES -->
+      <div class="page" id="page-waittimes">
+        <div class="section-header mb-20">
+          <div><div class="section-title">Wait Times</div><div class="text-muted text-sm">Live wait time monitoring across clinics</div></div>
+          <span class="badge badge-blue">● Live updating</span>
+        </div>
+        <div class="grid-4 mb-20" id="wait-stat-cards"></div>
+        <div class="card">
+          <div class="card-title mb-16">Wait Time Trends — Last 7 Days</div>
+          <div class="chart-wrap" style="height:220px;"><canvas id="waitTrendChart" aria-label="Wait time trend chart"></canvas></div>
+        </div>
+        <div class="mt-16 card">
+          <div class="card-title mb-16">Current Queue Status</div>
+          <div id="queue-list"></div>
+        </div>
+      </div>
+
+      <!-- PAGE: AI PREDICTIONS -->
+      <div class="page" id="page-predictions">
+        <div class="section-header mb-20">
+          <div><div class="section-title">AI Predictions</div><div class="text-muted text-sm">ML-powered forecasts for busy hours and patient flow</div></div>
+          <span class="badge badge-blue">Model accuracy: 91.4%</span>
+        </div>
+        <div class="grid-3 mb-20">
+          <div class="stat-card accent"><div class="stat-label">Predicted Peak Hour</div><div class="stat-value">9–11am</div><div class="stat-delta text-muted">Expect 38% above average</div></div>
+          <div class="stat-card"><div class="stat-label">Best Time to Visit</div><div class="stat-value">2–4pm</div><div class="stat-delta delta-up">↓ 60% shorter queues</div></div>
+          <div class="stat-card"><div class="stat-label">AI-Recommended Clinic</div><div class="stat-value" style="font-size:18px;">Kimironko HC</div><div class="stat-delta delta-up">Only 23% occupied now</div></div>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:20px;">
+          <div class="card">
+            <div class="card-title mb-4">Tomorrow's Predicted Load</div>
+            <div class="card-sub mb-16">By hour, all clinics combined</div>
+            <div class="chart-wrap" style="height:200px;"><canvas id="predChart" aria-label="Tomorrow prediction chart"></canvas></div>
+          </div>
+          <div class="card">
+            <div class="card-title mb-4">7-Day Forecast</div>
+            <div class="card-sub mb-16">Predicted vs historical average</div>
+            <div class="chart-wrap" style="height:200px;"><canvas id="forecastChart" aria-label="7 day forecast chart"></canvas></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-title mb-16">AI Recommendations</div>
+          <div id="ai-recommendations"></div>
+        </div>
+      </div>
+
+      <!-- PAGE: REDIRECTIONS -->
+      <div class="page" id="page-redirections">
+        <div class="section-header mb-20">
+          <div><div class="section-title">Redirections</div><div class="text-muted text-sm">Patient load-balancing history</div></div>
+          <button class="btn btn-primary btn-sm" onclick="simulateRedirection()">Simulate Redirection</button>
+        </div>
+        <div class="grid-4 mb-20">
+          <div class="stat-card"><div class="stat-label">Total Redirected</div><div class="stat-value">43</div><div class="stat-delta delta-up">today</div></div>
+          <div class="stat-card accent"><div class="stat-label">Accepted</div><div class="stat-value">32</div><div class="stat-delta delta-up">74% rate</div></div>
+          <div class="stat-card"><div class="stat-label">Declined</div><div class="stat-value">11</div><div class="stat-delta text-muted">26%</div></div>
+          <div class="stat-card"><div class="stat-label">Avg Time Saved</div><div class="stat-value">24<span style="font-size:16px;font-weight:400;color:var(--muted)">min</span></div><div class="stat-delta delta-up">per redirection</div></div>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 300px;gap:16px;">
+          <div class="card">
+            <div class="card-title mb-16">Redirection Log</div>
+            <table>
+              <thead><tr><th>Time</th><th>Patient</th><th>From Clinic</th><th>To Clinic</th><th>Reason</th><th>Status</th></tr></thead>
+              <tbody id="redirect-tbody"></tbody>
+            </table>
+          </div>
+          <div class="card">
+            <div class="card-title mb-4">Acceptance Rate</div>
+            <div class="card-sub mb-16">Last 7 days</div>
+            <div class="chart-wrap" style="height:200px;"><canvas id="redirectChart" aria-label="Redirection acceptance chart"></canvas></div>
+          </div>
+        </div>
+      </div>
+    </div><!-- end page-body -->
+  </div><!-- end main-content -->
+</div><!-- end app -->
+
+<!-- BOOKING MODAL -->
+<div class="modal-overlay" id="booking-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">Book Appointment</div>
+      <button class="close-btn" onclick="closeModal('booking-modal')">×</button>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Patient Name</label>
+      <input type="text" class="form-input" id="book-patient" placeholder="Full name"/>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Select Clinic</label>
+      <select class="form-input" id="book-clinic">
+        <option value="">Choose a clinic…</option>
+      </select>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+      <div class="form-group">
+        <label class="form-label">Date</label>
+        <input type="date" class="form-input" id="book-date"/>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Time</label>
+        <select class="form-input" id="book-time">
+          <option>08:00 AM</option><option>09:00 AM</option><option>10:00 AM</option>
+          <option>11:00 AM</option><option>02:00 PM</option><option>03:00 PM</option>
+          <option>04:00 PM</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Visit Type</label>
+      <select class="form-input" id="book-type">
+        <option>General Consultation</option><option>Urgent Care</option>
+        <option>Chronic Disease Management</option><option>Pediatric</option><option>Follow-up</option>
+      </select>
+    </div>
+    <div id="ai-suggestion" style="background:var(--teal-50);border:1px solid var(--teal-100);border-radius:var(--radius-sm);padding:12px;margin-bottom:16px;font-size:12px;color:var(--teal-600);display:none;">
+      <strong>AI Suggestion:</strong> Based on current loads, <strong id="suggest-clinic">Kimironko HC</strong> has the shortest expected wait time (12 min).
+    </div>
+    <div style="display:flex;gap:10px;justify-content:flex-end;">
+      <button class="btn btn-outline" onclick="closeModal('booking-modal')">Cancel</button>
+      <button class="btn btn-primary" onclick="confirmBooking()">Confirm Booking</button>
+    </div>
+  </div>
+</div>
+
+<!-- PATIENT MODAL -->
+<div class="modal-overlay" id="patient-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">Register Patient</div>
+      <button class="close-btn" onclick="closeModal('patient-modal')">×</button>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Full Name</label>
+      <input type="text" class="form-input" id="pat-name" placeholder="Patient full name"/>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+      <div class="form-group">
+        <label class="form-label">Age</label>
+        <input type="number" class="form-input" id="pat-age" placeholder="Age" min="0" max="120"/>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Gender</label>
+        <select class="form-input" id="pat-gender"><option>Male</option><option>Female</option><option>Other</option></select>
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Visit Reason</label>
+      <select class="form-input" id="pat-reason">
+        <option>General Consultation</option><option>Urgent Care</option>
+        <option>Chronic Disease Management</option><option>Pediatric</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Preferred Clinic (or let AI choose)</label>
+      <select class="form-input" id="pat-clinic">
+        <option value="auto">🤖 AI Recommend (Best option)</option>
+      </select>
+    </div>
+    <div style="display:flex;gap:10px;justify-content:flex-end;">
+      <button class="btn btn-outline" onclick="closeModal('patient-modal')">Cancel</button>
+      <button class="btn btn-primary" onclick="registerPatient()">Register & Assign</button>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ─── DATA ───────────────────────────────────────────────────────
+const CLINICS = [
+  { id:1, name:'Kigali Central Clinic', addr:'KN 5 Ave, Nyarugenge', pct:87, wait:42, level:'high', doctors:8, capacity:120, lat:-1.944, lng:30.061 },
+  { id:2, name:'Remera Health Center', addr:'KG 11 Ave, Gasabo', pct:62, wait:28, level:'med', doctors:5, capacity:80, lat:-1.953, lng:30.108 },
+  { id:3, name:'Gisozi Medical Clinic', addr:'KG 9 Ave, Gasabo', pct:41, wait:18, level:'med', doctors:4, capacity:60, lat:-1.920, lng:30.065 },
+  { id:4, name:'Kimironko HC', addr:'KG 15 Ave, Gasabo', pct:23, wait:12, level:'low', doctors:6, capacity:90, lat:-1.946, lng:30.114 },
+  { id:5, name:'Nyamirambo Clinic', addr:'KN 55 St, Nyarugenge', pct:18, wait:9, level:'low', doctors:3, capacity:50, lat:-1.980, lng:30.041 },
+  { id:6, name:'Kanombe Dispensary', addr:'KK 5 Rd, Kicukiro', pct:55, wait:24, level:'med', doctors:4, capacity:70, lat:-1.965, lng:30.133 },
+  { id:7, name:'Kicukiro Health Post', addr:'KK 12 Ave, Kicukiro', pct:71, wait:33, level:'high', doctors:5, capacity:85, lat:-1.997, lng:30.089 },
+  { id:8, name:'Muhima District HC', addr:'KN 21 Ave, Nyarugenge', pct:34, wait:15, level:'low', doctors:7, capacity:100, lat:-1.934, lng:30.057 },
+];
+
+let PATIENTS = [
+  { id:1, name:'Marie Claire K.', age:34, clinic:'Kimironko HC', type:'General Consultation', wait:12, status:'In Queue' },
+  { id:2, name:'Jean Baptiste M.', age:52, clinic:'Remera Health Center', type:'Chronic Disease', wait:28, status:'In Progress' },
+  { id:3, name:'Amina F.', age:8, clinic:'Muhima District HC', type:'Pediatric', wait:15, status:'In Queue' },
+  { id:4, name:'Emmanuel R.', age:45, clinic:'Gisozi Medical Clinic', type:'Urgent Care', wait:18, status:'Waiting' },
+  { id:5, name:'Sophia N.', age:29, clinic:'Nyamirambo Clinic', type:'General Consultation', wait:9, status:'Completed' },
+];
+
+let SCHEDULE = [
+  { time:'08:00 AM', patient:'Grace U.', clinic:'Kimironko HC', doctor:'Dr. Uwimana', type:'General', status:'Confirmed' },
+  { time:'09:00 AM', patient:'Peter K.', clinic:'Remera Health Center', doctor:'Dr. Nkusi', type:'Chronic', status:'Confirmed' },
+  { time:'09:30 AM', patient:'Alice B.', clinic:'Gisozi Medical Clinic', doctor:'Dr. Habimana', type:'Pediatric', status:'Pending' },
+  { time:'10:00 AM', patient:'David M.', clinic:'Kigali Central', doctor:'Dr. Kamanzi', type:'Urgent', status:'Confirmed' },
+  { time:'11:00 AM', patient:'Rose I.', clinic:'Muhima District HC', doctor:'Dr. Mugisha', type:'General', status:'Pending' },
+  { time:'02:00 PM', patient:'Thomas N.', clinic:'Kimironko HC', doctor:'Dr. Uwimana', type:'Follow-up', status:'Confirmed' },
+  { time:'03:00 PM', patient:'Claudine M.', clinic:'Nyamirambo Clinic', doctor:'Dr. Ndayishimiye', type:'General', status:'Pending' },
+];
+
+let REDIRECTIONS = [
+  { time:'07:42 AM', patient:'Marc L.', from:'Kigali Central', to:'Kimironko HC', reason:'High Congestion', status:'Accepted' },
+  { time:'08:15 AM', patient:'Fatima A.', from:'Kicukiro HC', to:'Muhima District HC', reason:'Shorter Wait', status:'Accepted' },
+  { time:'09:01 AM', patient:'James N.', from:'Remera HC', to:'Nyamirambo Clinic', reason:'AI Recommendation', status:'Declined' },
+  { time:'09:33 AM', patient:'Beatrice U.', from:'Kigali Central', to:'Gisozi Medical', reason:'High Congestion', status:'Accepted' },
+  { time:'10:12 AM', patient:'Paul K.', from:'Kicukiro HC', to:'Kimironko HC', reason:'AI Recommendation', status:'Accepted' },
+  { time:'11:05 AM', patient:'Sophie R.', from:'Remera HC', to:'Gisozi Medical', reason:'Patient Preference', status:'Declined' },
+];
+
+// ─── NAVIGATION ─────────────────────────────────────────────────
+const PAGES = ['dashboard','clinics','patients','schedule','waittimes','predictions','redirections'];
+const PAGE_TITLES = {
+  dashboard:'Dashboard', clinics:'Clinics', patients:'Patients',
+  schedule:'Schedule', waittimes:'Wait Times', predictions:'AI Predictions', redirections:'Redirections'
+};
+
+function navigate(page) {
+  PAGES.forEach(p => {
+    document.getElementById('page-'+p).classList.remove('active');
+    document.querySelectorAll('.nav-item').forEach(n => {
+      if(n.getAttribute('onclick') === `navigate('${p}')`) n.classList.remove('active');
+    });
+  });
+  document.getElementById('page-'+page).classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(n => {
+    if(n.getAttribute('onclick') === `navigate('${page}')`) n.classList.add('active');
+  });
+  document.getElementById('page-title').textContent = PAGE_TITLES[page];
+  renderPage(page);
+}
+
+function renderPage(page) {
+  if(page === 'clinics') renderClinics('all');
+  if(page === 'patients') renderPatients();
+  if(page === 'schedule') renderSchedule();
+  if(page === 'waittimes') renderWaitTimes();
+  if(page === 'predictions') renderPredictions();
+  if(page === 'redirections') renderRedirections();
+}
+
+// ─── DASHBOARD CHARTS ───────────────────────────────────────────
+let activityChart, casesDonut, visitDonut;
+
+function initDashboard() {
+  // Congestion list
+  const cl = document.getElementById('congestion-list');
+  cl.innerHTML = '';
+  CLINICS.slice(0,6).forEach(c => {
+    const col = c.level === 'high' ? '#E24B4A' : c.level === 'med' ? '#EF9F27' : '#1D9E75';
+    cl.innerHTML += `
+      <div class="congestion-item">
+        <span class="congestion-name">${c.name}</span>
+        <div class="congestion-track"><div class="congestion-fill" style="width:${c.pct}%;background:${col}"></div></div>
+        <span class="congestion-pct">${c.pct}%</span>
+        <span class="badge badge-${c.level}" style="min-width:50px;justify-content:center;">${c.level.charAt(0).toUpperCase()+c.level.slice(1)}</span>
+      </div>`;
+  });
+
+  // Activity chart
+  const actCtx = document.getElementById('activityChart').getContext('2d');
+  if(activityChart) activityChart.destroy();
+  activityChart = new Chart(actCtx, {
+    type: 'bar',
+    data: {
+      labels: ['6am','7am','8am','9am','10am','11am','12pm','1pm','2pm','3pm','4pm','5pm','6pm','7pm','8pm'],
+      datasets: [
+        { label:'Walk-in', data:[8,14,22,38,31,27,24,29,36,28,22,18,15,12,7], backgroundColor:'#1D9E75', borderRadius:5, barPercentage:.6 },
+        { label:'Booked', data:[4,8,12,18,16,14,12,15,19,14,11,9,8,6,3], backgroundColor:'#9FE1CB', borderRadius:5, barPercentage:.6 }
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend:{ display:false } },
+      scales: {
+        x: { stacked:true, ticks:{font:{size:10},maxRotation:0}, grid:{display:false} },
+        y: { stacked:true, ticks:{font:{size:10}}, grid:{color:'rgba(0,0,0,.05)'} }
+      }
+    }
+  });
+
+  // Cases donut
+  const cdCtx = document.getElementById('casesDonut').getContext('2d');
+  if(casesDonut) casesDonut.destroy();
+  casesDonut = new Chart(cdCtx, {
+    type: 'doughnut',
+    data: { datasets:[{ data:[38,24,18,12], backgroundColor:['#1D9E75','#378ADD','#EF9F27','#E24B4A'], borderWidth:3, borderColor:'#fff' }] },
+    options: { responsive:false, cutout:'68%', plugins:{legend:{display:false},tooltip:{enabled:true}} }
+  });
+
+  // Visit donut
+  const vdCtx = document.getElementById('visitDonut').getContext('2d');
+  if(visitDonut) visitDonut.destroy();
+  visitDonut = new Chart(vdCtx, {
+    type: 'doughnut',
+    data: { datasets:[{ data:[54,38], backgroundColor:['#378ADD','#9FE1CB'], borderWidth:3, borderColor:'#fff' }] },
+    options: { responsive:false, cutout:'68%', plugins:{legend:{display:false}} }
+  });
+}
+
+function switchActivityTab(btn, type) {
+  document.querySelectorAll('#page-dashboard .tab-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  const data = type === 'walkin'
+    ? { walkin:[8,14,22,38,31,27,24,29,36,28,22,18,15,12,7], booked:[4,8,12,18,16,14,12,15,19,14,11,9,8,6,3] }
+    : { walkin:[120,145,162,198,171,167,154,149,186,178,162,148,135,122,97], booked:[44,68,82,118,96,84,72,85,99,84,71,59,48,36,23] };
+  activityChart.data.datasets[0].data = data.walkin;
+  activityChart.data.datasets[1].data = data.booked;
+  activityChart.update();
+}
+
+// ─── CLINICS PAGE ───────────────────────────────────────────────
+function renderClinics(filter) {
+  const grid = document.getElementById('clinics-grid');
+  const filtered = filter === 'all' ? CLINICS : CLINICS.filter(c => c.level === filter);
+  const lowestPct = Math.min(...filtered.map(c => c.pct));
+  grid.innerHTML = filtered.map(c => {
+    const col = c.level === 'high' ? '#E24B4A' : c.level === 'med' ? '#EF9F27' : '#1D9E75';
+    const isRec = c.pct === lowestPct;
+    return `
+    <div class="clinic-card ${isRec ? 'recommended' : ''}" onclick="showClinicDetail(${c.id})">
+      <div class="clinic-header">
+        <div class="clinic-avatar">
+          <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="7" width="14" height="11" rx="1.5"/><path d="M7 7V5a3 3 0 0 1 6 0v2"/><path d="M10 12v2"/></svg>
+        </div>
+        <div>
+          <div class="clinic-name">${c.name}</div>
+          <div class="clinic-addr">${c.addr}</div>
+        </div>
+      </div>
+      <div style="margin-bottom:4px;">
+        <div class="flex justify-between mb-4">
+          <span class="text-xs text-muted">Occupancy</span>
+          <span class="text-xs font-500">${c.pct}% <span class="badge badge-${c.level}" style="margin-left:4px;">${c.level.charAt(0).toUpperCase()+c.level.slice(1)}</span></span>
+        </div>
+        <div class="wait-bar"><div class="wait-fill" style="width:${c.pct}%;background:${col}"></div></div>
+      </div>
+      <div class="clinic-meta">
+        <div class="clinic-meta-item">
+          <svg width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="8" cy="8" r="6"/><path d="M8 4v4.5l3 1.5"/></svg>
+          ${c.wait} min wait
+        </div>
+        <div class="clinic-meta-item">
+          <svg width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="8" cy="5" r="3"/><path d="M2 14c0-3 2.7-5 6-5s6 2.7 6 5"/></svg>
+          ${c.doctors} doctors
+        </div>
+        <div class="clinic-meta-item" style="margin-left:auto;">
+          <button class="btn btn-primary btn-sm" onclick="event.stopPropagation();openBookingModalFor(${c.id})">Book</button>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function filterClinics(val) { renderClinics(val); }
+
+function showClinicDetail(id) {
+  const c = CLINICS.find(x => x.id === id);
+  showToast(`📍 ${c.name} — ${c.pct}% occupied, ~${c.wait} min wait`);
+}
+
+// ─── PATIENTS PAGE ──────────────────────────────────────────────
+function renderPatients() {
+  const tb = document.getElementById('patients-tbody');
+  tb.innerHTML = PATIENTS.map(p => {
+    const s = p.status === 'Completed' ? 'badge-low' : p.status === 'In Progress' ? 'badge-blue' : 'badge-med';
+    return `<tr>
+      <td><strong>${p.name}</strong></td>
+      <td>${p.age}</td>
+      <td>${p.clinic}</td>
+      <td>${p.type}</td>
+      <td>${p.wait} min</td>
+      <td><span class="badge ${s}">${p.status}</span></td>
+      <td><button class="btn btn-outline btn-sm" onclick="redirectPatient(${p.id})">Redirect</button></td>
+    </tr>`;
+  }).join('');
+}
+
+function redirectPatient(id) {
+  const p = PATIENTS.find(x => x.id === id);
+  const best = CLINICS.filter(c => c.name !== p.clinic).sort((a,b) => a.pct - b.pct)[0];
+  showToast(`↗ AI suggests redirecting ${p.name} to ${best.name} (${best.pct}% load, ${best.wait} min wait)`);
+}
+
+// ─── SCHEDULE PAGE ──────────────────────────────────────────────
+function renderSchedule() {
+  const tb = document.getElementById('schedule-tbody');
+  document.getElementById('sched-today').textContent = SCHEDULE.length;
+  document.getElementById('appt-badge').textContent = SCHEDULE.filter(s => s.status === 'Pending').length;
+  tb.innerHTML = SCHEDULE.map((s,i) => {
+    const sc = s.status === 'Confirmed' ? 'badge-low' : 'badge-med';
+    return `<tr>
+      <td><strong>${s.time}</strong></td>
+      <td>${s.patient}</td>
+      <td>${s.clinic}</td>
+      <td>${s.doctor}</td>
+      <td>${s.type}</td>
+      <td><span class="badge ${sc}">${s.status}</span></td>
+      <td>
+        ${s.status === 'Pending' ? `<button class="btn btn-primary btn-sm" onclick="confirmAppt(${i})">Confirm</button>` : ''}
+        <button class="btn btn-danger btn-sm" onclick="cancelAppt(${i})" style="margin-left:4px;">Cancel</button>
+      </td>
+    </tr>`;
+  }).join('');
+}
+
+function confirmAppt(i) {
+  SCHEDULE[i].status = 'Confirmed';
+  renderSchedule();
+  showToast('✓ Appointment confirmed');
+}
+function cancelAppt(i) {
+  SCHEDULE.splice(i, 1);
+  renderSchedule();
+  showToast('✗ Appointment cancelled');
+}
+
+// ─── WAIT TIMES PAGE ────────────────────────────────────────────
+let waitTrendChart;
+function renderWaitTimes() {
+  // Stat cards
+  const sc = document.getElementById('wait-stat-cards');
+  sc.innerHTML = `
+    <div class="stat-card"><div class="stat-label">Fastest Clinic</div><div class="stat-value" style="font-size:18px;">Nyamirambo</div><div class="stat-delta delta-up">9 min avg</div></div>
+    <div class="stat-card accent"><div class="stat-label">City Average</div><div class="stat-value">18<span style="font-size:16px;font-weight:400;color:var(--muted)">min</span></div><div class="stat-delta delta-up">↓ 12% this week</div></div>
+    <div class="stat-card"><div class="stat-label">Slowest Clinic</div><div class="stat-value" style="font-size:18px;">Kigali Central</div><div class="stat-delta delta-down">42 min avg</div></div>
+    <div class="stat-card"><div class="stat-label">Patients Waiting</div><div class="stat-value">284</div><div class="stat-delta text-muted">across all clinics</div></div>`;
+
+  // Trend chart
+  const ctx = document.getElementById('waitTrendChart').getContext('2d');
+  if(waitTrendChart) waitTrendChart.destroy();
+  waitTrendChart = new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels: ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'],
+      datasets: CLINICS.slice(0,4).map((c,i) => ({
+        label: c.name.split(' ')[0],
+        data: Array.from({length:7}, () => Math.round(c.wait * (.7 + Math.random()*.6))),
+        borderColor: ['#1D9E75','#378ADD','#EF9F27','#E24B4A'][i],
+        backgroundColor: 'transparent',
+        borderWidth: 2, tension: .4, pointRadius: 3
+      }))
+    },
+    options: {
+      responsive:true, maintainAspectRatio:false,
+      plugins: { legend:{ position:'top', labels:{ font:{size:11}, boxWidth:12 } } },
+      scales: { x:{ticks:{font:{size:11}},grid:{display:false}}, y:{ticks:{font:{size:11}},grid:{color:'rgba(0,0,0,.05)'}} }
+    }
+  });
+
+  // Queue list
+  const ql = document.getElementById('queue-list');
+  ql.innerHTML = CLINICS.map(c => {
+    const col = c.level==='high'?'#E24B4A':c.level==='med'?'#EF9F27':'#1D9E75';
+    const q = Math.round(c.pct * c.capacity / 100);
+    return `<div class="congestion-item">
+      <span class="congestion-name" style="font-weight:500;">${c.name}</span>
+      <span class="text-xs text-muted" style="min-width:80px;">${q} in queue</span>
+      <div class="congestion-track" style="flex:1;margin:0 12px;"><div class="congestion-fill" style="width:${c.pct}%;background:${col}"></div></div>
+      <span style="font-size:13px;font-weight:600;color:${col};min-width:48px;text-align:right;">${c.wait} min</span>
+    </div>`;
+  }).join('');
+}
+
+// ─── PREDICTIONS PAGE ───────────────────────────────────────────
+let predChart, forecastChart;
+function renderPredictions() {
+  const pc = document.getElementById('predChart').getContext('2d');
+  if(predChart) predChart.destroy();
+  predChart = new Chart(pc, {
+    type: 'bar',
+    data: {
+      labels: ['6am','8am','10am','12pm','2pm','4pm','6pm','8pm'],
+      datasets: [{
+        label: 'Predicted Load',
+        data: [45,82,134,98,118,86,62,38],
+        backgroundColor: (ctx) => {
+          const v = ctx.parsed.y;
+          return v > 120 ? '#E24B4A' : v > 90 ? '#EF9F27' : '#1D9E75';
+        },
+        borderRadius: 5
+      }]
+    },
+    options: {
+      responsive:true, maintainAspectRatio:false,
+      plugins:{ legend:{display:false} },
+      scales:{ x:{ticks:{font:{size:11}},grid:{display:false}}, y:{ticks:{font:{size:11}},grid:{color:'rgba(0,0,0,.05)'}} }
+    }
+  });
+
+  const fc = document.getElementById('forecastChart').getContext('2d');
+  if(forecastChart) forecastChart.destroy();
+  forecastChart = new Chart(fc, {
+    type: 'line',
+    data: {
+      labels: ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'],
+      datasets: [
+        { label:'Predicted', data:[320,285,342,298,378,412,285], borderColor:'#1D9E75', backgroundColor:'rgba(29,158,117,.08)', borderWidth:2, tension:.4, fill:true },
+        { label:'Historical Avg', data:[310,300,310,305,350,390,270], borderColor:'#B5D4F4', borderDash:[5,4], borderWidth:2, tension:.4 }
+      ]
+    },
+    options: {
+      responsive:true, maintainAspectRatio:false,
+      plugins:{ legend:{position:'top',labels:{font:{size:11},boxWidth:12}} },
+      scales:{ x:{ticks:{font:{size:11}},grid:{display:false}}, y:{ticks:{font:{size:11}},grid:{color:'rgba(0,0,0,.05)'}} }
+    }
+  });
+
+  // AI Recommendations
+  document.getElementById('ai-recommendations').innerHTML = [
+    { icon:'🏥', title:'Redistribute to Kimironko HC', desc:'Current load is only 23%. Redirect patients from Kigali Central (87% full) to save avg 30min per patient.', type:'action', badge:'High Impact' },
+    { icon:'⏰', title:'Best visit window: 2–4 PM today', desc:'AI predicts a 42% drop in wait times after 2 PM across all clinics. Recommend notifying patients.', type:'timing', badge:'Today' },
+    { icon:'📅', title:'Pre-book Thursday slots', desc:'Thursday is forecasted to be 18% above weekly average. Pre-booking can reduce walk-in surge by 35%.', type:'schedule', badge:'This Week' },
+    { icon:'⚠️', title:'Kigali Central approaching capacity', desc:'At current intake rate, Kigali Central will reach 95% capacity by 11:30 AM. Activate overflow protocol.', type:'alert', badge:'Urgent' },
+  ].map(r => {
+    const bc = r.type==='alert' ? 'badge-high' : r.type==='action' ? 'badge-low' : 'badge-blue';
+    return `<div style="display:flex;align-items:flex-start;gap:14px;padding:14px 0;border-bottom:1px solid var(--border);">
+      <div style="width:38px;height:38px;background:var(--bg);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0;">${r.icon}</div>
+      <div style="flex:1;">
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px;">
+          <strong style="font-size:13px;">${r.title}</strong>
+          <span class="badge ${bc}">${r.badge}</span>
+        </div>
+        <div class="text-sm text-muted">${r.desc}</div>
+      </div>
+      <button class="btn btn-outline btn-sm">Apply</button>
+    </div>`;
+  }).join('');
+}
+
+// ─── REDIRECTIONS PAGE ──────────────────────────────────────────
+let redirectChart;
+function renderRedirections() {
+  const tb = document.getElementById('redirect-tbody');
+  tb.innerHTML = REDIRECTIONS.map(r => {
+    const sc = r.status === 'Accepted' ? 'badge-low' : 'badge-high';
+    return `<tr>
+      <td>${r.time}</td><td>${r.patient}</td><td>${r.from}</td><td>${r.to}</td>
+      <td><span class="badge badge-blue">${r.reason}</span></td>
+      <td><span class="badge ${sc}">${r.status}</span></td>
+    </tr>`;
+  }).join('');
+
+  const rc = document.getElementById('redirectChart').getContext('2d');
+  if(redirectChart) redirectChart.destroy();
+  redirectChart = new Chart(rc, {
+    type: 'line',
+    data: {
+      labels: ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'],
+      datasets: [
+        { label:'Accepted', data:[28,32,24,36,30,41,38], borderColor:'#1D9E75', backgroundColor:'rgba(29,158,117,.1)', fill:true, tension:.4, borderWidth:2 },
+        { label:'Declined', data:[8,10,7,12,9,15,11], borderColor:'#E24B4A', backgroundColor:'rgba(226,75,74,.05)', fill:true, tension:.4, borderWidth:2 }
+      ]
+    },
+    options: {
+      responsive:true, maintainAspectRatio:false,
+      plugins:{ legend:{position:'top',labels:{font:{size:11},boxWidth:12}} },
+      scales:{ x:{ticks:{font:{size:11}},grid:{display:false}}, y:{ticks:{font:{size:11}},grid:{color:'rgba(0,0,0,.05)'}} }
+    }
+  });
+}
+
+function simulateRedirection() {
+  const from = CLINICS.filter(c => c.level !== 'low')[Math.floor(Math.random()*CLINICS.filter(c=>c.level!=='low').length)];
+  const to = CLINICS.filter(c => c.level === 'low')[0];
+  const names = ['Alex M.','Sophie K.','Pierre N.','Diane U.','Roger B.','Claire H.'];
+  const n = names[Math.floor(Math.random()*names.length)];
+  const now = new Date();
+  const t = now.getHours().toString().padStart(2,'0')+':'+now.getMinutes().toString().padStart(2,'0');
+  REDIRECTIONS.unshift({ time:t+(now.getHours()<12?'AM':'PM'), patient:n, from:from.name, to:to.name, reason:'AI Recommendation', status:'Accepted' });
+  renderRedirections();
+  showToast(`↗ ${n} redirected from ${from.name} to ${to.name}`);
+}
+
+// ─── BOOKING MODAL ──────────────────────────────────────────────
+function openBookingModal() {
+  populateClinicSelect('book-clinic');
+  populateClinicSelect('pat-clinic', true);
+  const today = new Date().toISOString().split('T')[0];
+  document.getElementById('book-date').value = today;
+  document.getElementById('ai-suggestion').style.display = 'block';
+  const best = CLINICS.sort((a,b) => a.pct - b.pct)[0];
+  document.getElementById('suggest-clinic').textContent = best.name + ' (' + best.wait + ' min)';
+  document.getElementById('booking-modal').classList.add('open');
+}
+function openBookingModalFor(id) {
+  openBookingModal();
+  document.getElementById('book-clinic').value = id;
+}
+function populateClinicSelect(id, includeAuto) {
+  const sel = document.getElementById(id);
+  sel.innerHTML = includeAuto ? '<option value="auto">🤖 AI Recommend (Best option)</option>' : '<option value="">Choose a clinic…</option>';
+  CLINICS.forEach(c => {
+    const o = document.createElement('option');
+    o.value = c.id; o.textContent = `${c.name} (${c.wait} min wait)`;
+    sel.appendChild(o);
+  });
+}
+function confirmBooking() {
+  const patient = document.getElementById('book-patient').value.trim();
+  const clinicId = document.getElementById('book-clinic').value;
+  const time = document.getElementById('book-time').value;
+  const type = document.getElementById('book-type').value;
+  if(!patient || !clinicId) { showToast('⚠ Please fill in all required fields'); return; }
+  const clinic = CLINICS.find(c => c.id == clinicId);
+  SCHEDULE.push({ time, patient, clinic:clinic.name, doctor:'Dr. TBD', type:type.split(' ')[0], status:'Pending' });
+  document.getElementById('appt-badge').textContent = SCHEDULE.filter(s => s.status === 'Pending').length;
+  document.getElementById('dash-appt-count').textContent = SCHEDULE.length;
+  closeModal('booking-modal');
+  showToast(`✓ Appointment booked for ${patient} at ${clinic.name}`);
+}
+function openPatientModal() {
+  populateClinicSelect('pat-clinic', true);
+  document.getElementById('patient-modal').classList.add('open');
+}
+function registerPatient() {
+  const name = document.getElementById('pat-name').value.trim();
+  const age = document.getElementById('pat-age').value;
+  const reason = document.getElementById('pat-reason').value;
+  let clinicId = document.getElementById('pat-clinic').value;
+  if(!name || !age) { showToast('⚠ Please fill in patient name and age'); return; }
+  let clinic;
+  if(clinicId === 'auto') { clinic = CLINICS.sort((a,b) => a.pct - b.pct)[0]; }
+  else { clinic = CLINICS.find(c => c.id == clinicId); }
+  PATIENTS.push({ id: PATIENTS.length+1, name, age: parseInt(age), clinic:clinic.name, type:reason, wait:clinic.wait, status:'In Queue' });
+  document.getElementById('stat-patients').textContent = (parseInt(document.getElementById('stat-patients').textContent.replace(',',''))+1).toLocaleString();
+  closeModal('patient-modal');
+  showToast(`✓ ${name} registered and assigned to ${clinic.name}`);
+}
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+// ─── SEARCH ─────────────────────────────────────────────────────
+function handleSearch(val) {
+  if(!val) return;
+  const v = val.toLowerCase();
+  const match = CLINICS.find(c => c.name.toLowerCase().includes(v));
+  if(match) { navigate('clinics'); }
+}
+
+// ─── TOAST ──────────────────────────────────────────────────────
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 3000);
+}
+
+// ─── LIVE SIMULATION ────────────────────────────────────────────
+function simulateLiveUpdates() {
+  setInterval(() => {
+    CLINICS.forEach(c => {
+      const delta = (Math.random() - .48) * 3;
+      c.pct = Math.max(5, Math.min(98, Math.round(c.pct + delta)));
+      c.level = c.pct > 75 ? 'high' : c.pct > 45 ? 'med' : 'low';
+      c.wait = Math.max(5, Math.round(c.pct * .5));
+    });
+  }, 8000);
+}
+
+// ─── RESPONSIVE ─────────────────────────────────────────────────
+function checkResponsive() {
+  const btn = document.getElementById('menu-btn');
+  if(window.innerWidth <= 768) btn.style.display = 'flex';
+  else { btn.style.display = 'none'; document.getElementById('sidebar').classList.remove('open'); }
+}
+
+// ─── INIT ────────────────────────────────────────────────────────
+window.addEventListener('DOMContentLoaded', () => {
+  initDashboard();
+  simulateLiveUpdates();
+  checkResponsive();
+  window.addEventListener('resize', checkResponsive);
+  // Close modals on overlay click
+  document.querySelectorAll('.modal-overlay').forEach(o => {
+    o.addEventListener('click', e => { if(e.target === o) o.classList.remove('open'); });
+  });
+});
+</script>
 </body>
 </html>

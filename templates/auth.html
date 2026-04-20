@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart Clinic Load Balancer - Authentication</title>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --teal-400: #1D9E75;
+            --teal-600: #0F6E56;
+            --bg: #F4F7F9;
+            --surface: #FFFFFF;
+            --border: #E2E8ED;
+            --text: #1A2332;
+            --muted: #6B7A8D;
+            --radius: 12px;
+            --shadow: 0 4px 16px rgba(0, 0, 0, 0.1);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'DM Sans', sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .auth-container {
+            width: 100%;
+            max-width: 420px;
+            background: var(--surface);
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            padding: 40px;
+        }
+
+        .auth-header {
+            text-align: center;
+            margin-bottom: 32px;
+        }
+
+        .logo {
+            width: 48px;
+            height: 48px;
+            background: var(--teal-400);
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 24px;
+            margin: 0 auto 16px;
+        }
+
+        h1 {
+            font-size: 24px;
+            font-weight: 600;
+            margin-bottom: 8px;
+        }
+
+        .subtitle {
+            font-size: 14px;
+            color: var(--muted);
+        }
+
+        .form-group {
+            margin-bottom: 16px;
+        }
+
+        label {
+            display: block;
+            font-size: 13px;
+            font-weight: 500;
+            margin-bottom: 6px;
+            color: var(--text);
+        }
+
+        input {
+            width: 100%;
+            padding: 10px 14px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            font-size: 14px;
+            font-family: 'DM Sans', sans-serif;
+            transition: border-color 0.15s;
+        }
+
+        input:focus {
+            outline: none;
+            border-color: var(--teal-400);
+            box-shadow: 0 0 0 2px rgba(29, 158, 117, 0.1);
+        }
+
+        .btn {
+            width: 100%;
+            padding: 11px 16px;
+            background: var(--teal-400);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.15s;
+            margin-top: 20px;
+        }
+
+        .btn:hover {
+            background: var(--teal-600);
+        }
+
+        .btn:active {
+            transform: scale(0.98);
+        }
+
+        .alert {
+            padding: 12px 14px;
+            border-radius: 8px;
+            margin-bottom: 16px;
+            font-size: 13px;
+            display: none;
+        }
+
+        .alert.error {
+            background: #FCEBEB;
+            color: #A32D2D;
+            border: 1px solid #F7C1C1;
+            display: block;
+        }
+
+        .alert.success {
+            background: #E1F5EE;
+            color: #0F6E56;
+            border: 1px solid #9FE1CB;
+            display: block;
+        }
+
+        .spinner {
+            display: none;
+            width: 16px;
+            height: 16px;
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            border-top: 2px solid white;
+            border-radius: 50%;
+            animation: spin 0.6s linear infinite;
+            margin: 0 auto;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .btn.loading {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .tab-container {
+            display: flex;
+            background: var(--bg);
+            border-radius: 8px;
+            padding: 4px;
+            margin-bottom: 24px;
+        }
+
+        .tab-btn {
+            flex: 1;
+            padding: 10px 16px;
+            border: none;
+            background: transparent;
+            color: var(--muted);
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            border-radius: 6px;
+            transition: all 0.15s;
+        }
+
+        .tab-btn.active {
+            background: var(--surface);
+            color: var(--text);
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+        }
+
+        .signup-fields {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="auth-container">
+        <div class="tab-container">
+            <button class="tab-btn active" onclick="switchMode('login')">Sign In</button>
+            <button class="tab-btn" onclick="switchMode('signup')">Sign Up</button>
+        </div>
+
+        <div class="auth-header">
+            <div class="logo">🏥</div>
+            <h1 id="auth-title">Welcome Back</h1>
+            <p class="subtitle" id="auth-subtitle">Sign in to your clinic account</p>
+        </div>
+
+        <div id="alert" class="alert"></div>
+
+        <form id="authForm" onsubmit="handleAuth(event)">
+            <div class="form-group">
+                <label for="username">Username</label>
+                <input type="text" id="username" placeholder="Enter your username" required>
+            </div>
+
+            <div class="form-group signup-fields">
+                <label for="email">Email</label>
+                <input type="email" id="email" placeholder="Enter your email">
+            </div>
+
+            <div class="form-group">
+                <label for="password">Password</label>
+                <input type="password" id="password" placeholder="Enter your password" required minlength="6">
+            </div>
+
+            <button type="submit" class="btn" id="authBtn">
+                <span id="btn-text">Sign In</span>
+            </button>
+        </form>
+    </div>
+
+    <script>
+        let currentMode = 'login';
+
+        function switchMode(mode) {
+            currentMode = mode;
+            const title = document.getElementById('auth-title');
+            const subtitle = document.getElementById('auth-subtitle');
+            const btnText = document.getElementById('btn-text');
+            const emailField = document.querySelector('.signup-fields');
+            const tabs = document.querySelectorAll('.tab-btn');
+
+            if (mode === 'login') {
+                title.textContent = 'Welcome Back';
+                subtitle.textContent = 'Sign in to your clinic account';
+                btnText.textContent = 'Sign In';
+                emailField.style.display = 'none';
+                document.getElementById('email').required = false;
+                tabs[0].classList.add('active');
+                tabs[1].classList.remove('active');
+            } else {
+                title.textContent = 'Create Account';
+                subtitle.textContent = 'Join us to book appointments';
+                btnText.textContent = 'Create Account';
+                emailField.style.display = 'block';
+                document.getElementById('email').required = true;
+                tabs[0].classList.remove('active');
+                tabs[1].classList.add('active');
+            }
+
+            // Clear any alerts
+            document.getElementById('alert').style.display = 'none';
+        }
+
+        async function handleAuth(event) {
+            event.preventDefault();
+
+            const username = document.getElementById('username').value;
+            const password = document.getElementById('password').value;
+            const email = document.getElementById('email').value;
+            const btn = document.getElementById('authBtn');
+            const alert = document.getElementById('alert');
+
+            // Show loading state
+            btn.disabled = true;
+            btn.innerHTML = '<div class="spinner"></div>';
+
+            try {
+                const endpoint = currentMode === 'login' ? '/login' : '/signup';
+                const body = currentMode === 'login'
+                    ? { username, password }
+                    : { username, email, password };
+
+                const response = await fetch(endpoint, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(body)
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    alert.className = 'alert success';
+                    alert.textContent = '✓ ' + data.message;
+                    setTimeout(() => {
+                        window.location.href = '/';
+                    }, 1500);
+                } else {
+                    alert.className = 'alert error';
+                    alert.textContent = '✗ ' + data.message;
+                    btn.disabled = false;
+                    btn.innerHTML = '<span id="btn-text">' + (currentMode === 'login' ? 'Sign In' : 'Create Account') + '</span>';
+                }
+            } catch (error) {
+                alert.className = 'alert error';
+                alert.textContent = '✗ An error occurred. Please try again.';
+                btn.disabled = false;
+                btn.innerHTML = '<span id="btn-text">' + (currentMode === 'login' ? 'Sign In' : 'Create Account') + '</span>';
+            }
+        }
+    </script>
+</body>
+</html>
